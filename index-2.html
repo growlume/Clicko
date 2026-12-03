@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0E1218">
+<title>Calculator: basic, compound, buy average and more</title>
+<meta name="description" content="A calculator with basic math, compound growth, buy average, profit and loss, percent, loan and BMI sections.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234FD3B5'/%3E%3Cpath d='M9 12h14M9 20h14' stroke='%230B2B24' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0E1218; --card:#171C24; --line:#2A313B; --ink:#E8ECF1; --muted:#9AA6B4;
+  --lcd:#232B22; --lcd-ink:#D6E8A9; --lcd-dim:#A3B58A;
+  --num:#252C36; --fn:#33424F; --eq:#4FD3B5; --eq-ink:#0B2B24; --accent:#7EE3CB; --danger:#FF9C93;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+button,input,select{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.card{width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:16px}
+
+.tabs{display:flex;gap:10px;overflow-x:auto;padding-bottom:12px;scrollbar-width:thin;scrollbar-color:#3A424D transparent}
+.tab{flex:none;appearance:none;background:none;border:1px solid var(--line);border-radius:999px;padding:11px 20px;font-size:16px;font-weight:500;cursor:pointer}
+.tab.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 12px}
+.modes[hidden]{display:none}
+.chip{appearance:none;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px;color:var(--muted);cursor:pointer}
+.chip.on{border-color:var(--accent);color:var(--accent);background:#1B2C2C}
+
+.screen{min-height:150px;margin:6px 0 14px;padding:16px 18px;border-radius:18px;background:var(--lcd);display:flex;flex-direction:column;justify-content:flex-end;text-align:right}
+.s-label{min-height:20px;margin-bottom:6px;font:400 14px/20px var(--mono);color:var(--lcd-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-value{font:500 44px/1.2 var(--mono);color:var(--lcd-ink);white-space:nowrap;overflow:hidden}
+.s-value.err{font:500 20px/1.4 var(--sans);color:var(--danger);white-space:normal}
+
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.key{appearance:none;border:0;height:clamp(52px,8.5vh,64px);border-radius:16px;background:var(--num);font:500 24px/1 var(--sans);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .08s}
+.key.fn{background:var(--fn)}
+.key.eq{background:var(--eq);color:var(--eq-ink);font-weight:600}
+.key:hover{box-shadow:inset 0 0 0 100px rgba(255,255,255,.07)}
+.key:active,.key.pressed{transform:scale(.95)}
+
+.row{display:flex;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.row span{color:var(--muted)}
+.row strong{font:500 15px var(--mono);text-align:right}
+.tbl{max-height:210px;overflow:auto;margin-top:14px;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font:400 14px var(--mono)}
+th{position:sticky;top:0;background:var(--card);font:500 13px var(--sans);color:var(--muted);text-align:left;padding:9px 12px}
+td{padding:8px 12px;border-top:1px solid var(--line)}
+th:last-child,td:last-child{text-align:right}
+
+.fields{display:grid;gap:14px;margin-top:18px}
+label{display:block;margin-bottom:6px;font-size:14px;color:var(--muted)}
+input,select{width:100%;height:52px;padding:0 14px;border-radius:14px;border:1px solid var(--line);background:var(--num);font:500 18px var(--mono)}
+select{font-family:var(--sans);font-size:16px}
+input::placeholder{color:#7F8B99}
+.buys{display:grid;gap:10px;margin-top:18px}
+.buy{display:grid;grid-template-columns:1fr 1fr 44px;gap:10px;align-items:center}
+.buy.head{font-size:14px;color:var(--muted)}
+.rm{appearance:none;height:52px;border-radius:14px;border:1px solid var(--line);background:none;font-size:22px;cursor:pointer}
+.rm:disabled{opacity:.35;cursor:default}
+.add{appearance:none;justify-self:start;border:1px solid var(--accent);color:var(--accent);background:none;border-radius:999px;padding:10px 18px;font-size:15px;font-weight:500;cursor:pointer}
+
+@media (max-width:360px){.card{padding:12px}.s-value{font-size:38px}}
+@media (prefers-reduced-motion:reduce){.key{transition:none}.key:active,.key.pressed{transform:none}}
+</style>
+</head>
+<body>
+<main class="card">
+  <h1 class="sr">Calculator</h1>
+  <div id="tabs" class="tabs" role="tablist" aria-label="Calculators"></div>
+  <div id="modes" class="modes" role="group" aria-label="Type of calculation" hidden></div>
+  <div class="screen">
+    <div id="sLabel" class="s-label"></div>
+    <div id="sValue" class="s-value" role="status" aria-live="polite" aria-atomic="true">0</div>
+  </div>
+  <div id="body" role="tabpanel"></div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (q) => document.querySelector(q);
+  const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+  const num = (s) => { const t = String(s).trim().replace(/,/g, ''); return /^-?(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN; };
+  const fmt = (x, max = 2, min = 0) => Number.isFinite(x) ? x.toLocaleString('en-US', { minimumFractionDigits: min, maximumFractionDigits: max }) : '—';
+  const money = (x) => fmt(x, 2, 2);
+  const pct = (x, d = 2) => fmt(x, d) + '%';
+
+  /* ---------- Calculator sections ---------- */
+  const f = (k, l, v, opt) => ({ k, l, v, opt });
+  const T = [
+    { id: 'basic', label: 'Basic' },
+    { id: 'compound', label: 'Compound', modes: [{ fields: [
+        f('p', 'Starting amount', 1000), f('r', 'Growth per period (%)', 0.1),
+        f('n', 'Number of periods (days, months, years)', 30), f('a', 'Add each period (optional)', 0, 1)],
+      calc: (v) => {
+        if (!Number.isInteger(v.n) || v.n < 0 || v.n > 1000) return { err: 'Periods must be a whole number from 0 to 1,000' };
+        let b = v.p; const rows = [];
+        for (let i = 1; i <= v.n; i++) { b = b * (1 + v.r / 100) + v.a; rows.push([i, money(b)]); }
+        const put = v.p + v.a * v.n;
+        return { label: `Balance after ${fmt(v.n, 0)} periods`, value: money(b),
+          rows: [['Total growth', money(b - put)], ['Total put in', money(put)], ['Growth on money put in', put ? pct((b - put) / put * 100) : '—']],
+          table: { head: ['Period', 'Balance'], rows } };
+      } }] },
+    { id: 'avg', label: 'Buy average' },
+    { id: 'pl', label: 'Profit / loss', modes: [{ fields: [
+        f('b', 'Buy price per share', 10), f('s', 'Sell price per share', 12), f('q', 'Number of shares', 100), f('fee', 'Total fees (optional)', 0, 1)],
+      calc: (v) => {
+        const inv = v.b * v.q, recv = v.s * v.q, p = recv - inv - v.fee;
+        return { label: p < 0 ? 'Loss' : 'Profit', value: money(p),
+          rows: [['Return', inv ? pct(p / inv * 100) : '—'], ['Money invested', money(inv)], ['Sale proceeds', money(recv)],
+                 ['Break-even sell price', v.q ? fmt(v.b + v.fee / v.q, 6) : '—']] };
+      } }] },
+    { id: 'percent', label: 'Percent', modes: [
+      { name: 'X% of Y', fields: [f('x', 'Percent (%)', 15), f('y', 'Of this number', 200)],
+        calc: (v) => ({ label: `${fmt(v.x, 4)}% of ${fmt(v.y, 4)}`, value: fmt(v.x * v.y / 100, 6) }) },
+      { name: 'X is what % of Y', fields: [f('x', 'Number', 30), f('y', 'Out of', 200)],
+        calc: (v) => v.y === 0 ? { err: 'The second number can’t be 0' } : { label: `${fmt(v.x, 4)} out of ${fmt(v.y, 4)}`, value: pct(v.x / v.y * 100, 4) } },
+      { name: '% change', fields: [f('a', 'From', 80), f('b', 'To', 100)],
+        calc: (v) => v.a === 0 ? { err: 'The starting number can’t be 0' } : { label: v.b >= v.a ? 'Increase' : 'Decrease', value: pct((v.b - v.a) / Math.abs(v.a) * 100, 4), rows: [['Difference', fmt(v.b - v.a, 6)]] } },
+      { name: 'Discount', fields: [f('p', 'Original price', 250), f('d', 'Discount (%)', 20)],
+        calc: (v) => ({ label: 'You pay', value: money(v.p * (1 - v.d / 100)), rows: [['You save', money(v.p * v.d / 100)]] }) }] },
+    { id: 'loan', label: 'Loan', modes: [{ fields: [f('p', 'Loan amount', 10000), f('r', 'Yearly interest rate (%)', 8), f('y', 'Term (years)', 5)],
+      calc: (v) => {
+        const n = Math.round(v.y * 12);
+        if (v.p <= 0 || n < 1) return { err: 'Enter a loan amount and a term above 0' };
+        const r = v.r / 1200, m = r ? v.p * r / (1 - Math.pow(1 + r, -n)) : v.p / n;
+        return { label: `Monthly payment for ${n} months`, value: money(m), rows: [['Total paid', money(m * n)], ['Total interest', money(m * n - v.p)]] };
+      } }] },
+    { id: 'bmi', label: 'BMI', modes: [{ fields: [
+        { k: 'u', l: 'Units', v: 'm', sel: [['m', 'Metric (kg, cm)'], ['i', 'Imperial (lb, in)']] }, f('w', 'Weight (kg or lb)', 70), f('h', 'Height (cm or in)', 170)],
+      calc: (v) => {
+        if (v.w <= 0 || v.h <= 0) return { err: 'Weight and height must be above 0' };
+        const im = v.u === 'i', hm = im ? v.h : v.h / 100, k = im ? 703 : 1, bmi = k * v.w / (hm * hm);
+        const cat = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Healthy weight' : bmi < 30 ? 'Overweight' : 'Obese';
+        return { label: `BMI: ${cat}`, value: fmt(bmi, 1),
+          rows: [['Healthy weight for this height', `${fmt(18.5 * hm * hm / k, 1)}–${fmt(24.9 * hm * hm / k, 1)} ${im ? 'lb' : 'kg'}`]] };
+      } }] }
+  ];
+
+  const S = { tab: 'basic', mode: 0, buys: [{ s: '7', p: '0.3' }, { s: '30', p: '0.35' }] };
+  const B = { e: '', fresh: false, prev: '', err: '' };
+  const tabsEl = $('#tabs'), modesEl = $('#modes'), body = $('#body'), lab = $('#sLabel'), val = $('#sValue');
+  let OUT = null;
+  const cur = () => T.find((t) => t.id === S.tab);
+
+  function fit() {
+    val.style.fontSize = '';
+    if (!val.classList.contains('err')) {
+      let s = parseFloat(getComputedStyle(val).fontSize);
+      while (val.scrollWidth > val.clientWidth && s > 20) { s--; val.style.fontSize = s + 'px'; }
+    }
+    val.scrollLeft = val.scrollWidth;
+  }
+
+  /* ---------- Basic calculator ---------- */
+  function evaluate(src) {
+    const t = src.match(/\d+\.?\d*(?:e[+−-]?\d+)?|\.\d+|[+−×÷()%]/gi) || [];
+    const open = t.filter((x) => x === '(').length - t.filter((x) => x === ')').length;
+    for (let j = 0; j < open; j++) t.push(')');
+    let i = 0;
+    const peek = () => t[i], next = () => t[i++];
+    function expr() {
+      let v = term();
+      while (peek() === '+' || peek() === '−') {
+        const o = next(), j = i; let r = term();
+        if (t[i - 1] === '%' && !t.slice(j, i).some((x) => x === '×' || x === '÷')) r = v * r;
+        v = o === '+' ? v + r : v - r;
+      }
+      return v;
+    }
+    function term() {
+      let v = unary();
+      while (peek() === '×' || peek() === '÷' || peek() === '(') {
+        if (peek() === '(') { v *= unary(); continue; }
+        const o = next(), r = unary();
+        if (o === '÷') { if (r === 0) throw new Error('Can’t divide by zero'); v /= r; } else v *= r;
+      }
+      return v;
+    }
+    function unary() {
+      if (peek() === '−') { next(); return -unary(); }
+      if (peek() === '+') { next(); return unary(); }
+      let v = prim();
+      while (peek() === '%') { next(); v /= 100; }
+      return v;
+    }
+    function prim() {
+      const x = next();
+      if (x === '(') { const v = expr(); if (next() !== ')') throw new Error('Check the brackets'); return v; }
+      if (x !== undefined && /^[\d.]/.test(x)) return parseFloat(x.replace(/−/g, '-'));
+      throw new Error('Finish the calculation first');
+    }
+    const v = expr();
+    if (i < t.length) throw new Error('Check the calculation');
+    return v;
+  }
+  const tidy = (r) => String(Number(r.toPrecision(12))).replace(/-/g, '−');
+  const fmtExpr = (e) => e.replace(/\d+(?:\.\d*)?/g, (m) => { const [a, b] = m.split('.'); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (b !== undefined ? '.' + b : ''); });
+
+  function preview() {
+    if (!/[+−×÷()%]/.test(B.e.replace(/^−/, ''))) return '';
+    try { const r = evaluate(B.e.replace(/[+−×÷]+$/, '')); return Number.isFinite(r) ? '= ' + fmtExpr(tidy(r)) : ''; } catch { return ''; }
+  }
+  function basicRender() {
+    val.classList.toggle('err', !!B.err);
+    val.textContent = B.err || (B.e ? fmtExpr(B.e) : '0');
+    lab.textContent = B.err ? fmtExpr(B.e) : (B.fresh ? B.prev : preview());
+    fit();
+  }
+  function bPress(k) {
+    if (B.err) { B.err = ''; B.prev = ''; }
+    let e = B.e;
+    if (/^\d$/.test(k)) {
+      if (B.fresh) { e = ''; B.fresh = false; } else if (/[)%]$/.test(e)) e += '×';
+      if (/(^|[^\d.])0$/.test(e)) e = e.slice(0, -1);
+      e += k;
+    } else if (k === '.') {
+      if (B.fresh) { e = '0.'; B.fresh = false; }
+      else { if (/[)%]$/.test(e)) e += '×'; const seg = e.match(/[\d.]*$/)[0]; if (!seg.includes('.')) e += seg === '' ? '0.' : '.'; }
+    } else if ('+−×÷'.includes(k)) {
+      B.fresh = false;
+      if (e === '' || /\($/.test(e)) { if (k === '−') e += k; }
+      else if (k === '−' && /[×÷]$/.test(e)) e += k;
+      else { const s = e.replace(/[+−×÷]+$/, ''); e = (s === '' || /\($/.test(s)) ? (k === '−' ? s + k : s) : s + k; }
+    } else if (k === '%') {
+      B.fresh = false; if (/[\d)%]$/.test(e)) e += '%';
+    } else if (k === '()') {
+      const open = (e.match(/\(/g) || []).length - (e.match(/\)/g) || []).length;
+      if (B.fresh) { e = '('; B.fresh = false; } else if (open > 0 && /[\d)%]$/.test(e)) e += ')'; else e += '(';
+    } else if (k === 'back') { B.fresh = false; e = e.slice(0, -1); }
+    else if (k === 'clear') { e = ''; B.fresh = false; B.prev = ''; }
+    else if (k === '=' && e !== '' && !B.fresh) {
+      try {
+        const r = evaluate(e);
+        if (!Number.isFinite(r)) throw new Error('Number is too large');
+        B.prev = fmtExpr(e) + ' ='; e = tidy(r); B.fresh = true;
+      } catch (x) { B.err = x.message; }
+    }
+    B.e = e;
+    basicRender();
+  }
+  const KEYS = [['AC', 'clear', 'fn', 'All clear'], ['⌫', 'back', 'fn', 'Delete'], ['%', '%', 'fn', 'Percent'], ['÷', '÷', 'fn', 'Divide'],
+    ['7'], ['8'], ['9'], ['×', '×', 'fn', 'Multiply'], ['4'], ['5'], ['6'], ['−', '−', 'fn', 'Subtract'],
+    ['1'], ['2'], ['3'], ['+', '+', 'fn', 'Add'], ['( )', '()', 'fn', 'Brackets'], ['0'], ['.', '.', '', 'Decimal point'], ['=', '=', 'eq', 'Equals']];
+  function keysEl() {
+    const g = el('div', 'keys');
+    KEYS.forEach(([t, k, c, a]) => {
+      const b = el('button', 'key ' + (c || ''), t); b.type = 'button'; b.dataset.k = k || t;
+      if (a) b.setAttribute('aria-label', a);
+      g.append(b);
+    });
+    g.addEventListener('click', (e) => { const b = e.target.closest('.key'); if (b) bPress(b.dataset.k); });
+    return g;
+  }
+  const KM = { '+': '+', '-': '−', '*': '×', x: '×', X: '×', '/': '÷', '(': '()', ')': '()', '%': '%', '.': '.', ',': '.',
+               Enter: '=', '=': '=', Backspace: 'back', Delete: 'clear', Escape: 'clear' };
+  document.addEventListener('keydown', (e) => {
+    if (S.tab !== 'basic' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea,.tabs,.modes')) return;
+    const k = /^\d$/.test(e.key) ? e.key : KM[e.key];
+    if (!k) return;
+    e.preventDefault(); bPress(k);
+    const b = body.querySelector(`.key[data-k="${CSS.escape(k)}"]`);
+    if (b) { b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 110); }
+  });
+
+  /* ---------- Form calculators ---------- */
+  function values(m) {
+    const v = {}; let bad = false;
+    m.fields.forEach((x) => {
+      if (x.sel) { v[x.k] = x.v; return; }
+      if (String(x.v).trim() === '' && x.opt) { v[x.k] = 0; return; }
+      v[x.k] = num(x.v); if (Number.isNaN(v[x.k])) bad = true;
+    });
+    return bad ? null : v;
+  }
+  function avgCalc() {
+    const rows = S.buys.filter((b) => b.s.trim() !== '' || b.p.trim() !== '');
+    let sh = 0, cost = 0;
+    for (const b of rows) {
+      const s = num(b.s), p = num(b.p);
+      if (Number.isNaN(s) || Number.isNaN(p) || s < 0 || p < 0) return null;
+      sh += s; cost += s * p;
+    }
+    if (!rows.length || sh === 0) return null;
+    return { label: 'Average buy price', value: fmt(cost / sh, 6),
+      rows: [['Total shares', fmt(sh, 6)], ['Total cost', fmt(cost, 4)], ['Number of buys', String(rows.length)]] };
+  }
+  function show(o) {
+    val.classList.toggle('err', !!(o && o.err));
+    OUT.replaceChildren();
+    if (!o) { lab.textContent = 'Fill in every box below'; val.textContent = '—'; }
+    else if (o.err) { lab.textContent = ''; val.textContent = o.err; }
+    else {
+      lab.textContent = o.label; val.textContent = o.value;
+      (o.rows || []).forEach(([a, b]) => { const r = el('div', 'row'); r.append(el('span', null, a), el('strong', null, b)); OUT.append(r); });
+      if (o.table && o.table.rows.length) {
+        const tb = el('table'), hd = tb.createTHead().insertRow();
+        o.table.head.forEach((h) => hd.append(el('th', null, h)));
+        const bd = tb.createTBody();
+        o.table.rows.forEach((r) => { const tr = bd.insertRow(); r.forEach((c) => tr.append(el('td', null, String(c)))); });
+        const w = el('div', 'tbl'); w.tabIndex = 0; w.setAttribute('role', 'region'); w.setAttribute('aria-label', 'Period by period balance');
+        w.append(tb); OUT.append(w);
+      }
+    }
+    fit();
+  }
+  function update() {
+    const t = cur(); let o;
+    if (t.id === 'avg') o = avgCalc();
+    else { const m = t.modes[S.mode], v = values(m); o = v ? m.calc(v) : null; }
+    show(o);
+  }
+  function fieldsEl(m) {
+    const w = el('div', 'fields');
+    m.fields.forEach((x) => {
+      const id = 'f-' + x.k, wrap = el('div'), l = el('label', null, x.l); l.htmlFor = id;
+      let inp;
+      if (x.sel) { inp = el('select'); x.sel.forEach(([v, t]) => { const o = el('option', null, t); o.value = v; inp.append(o); }); inp.value = x.v; }
+      else { inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off'; inp.value = x.v; if (x.opt) inp.placeholder = 'Optional'; }
+      inp.id = id;
+      inp.addEventListener('input', () => { x.v = inp.value; update(); });
+      wrap.append(l, inp); w.append(wrap);
+    });
+    return w;
+  }
+  function buysEl() {
+    const w = el('div', 'buys'), h = el('div', 'buy head');
+    h.append(el('span', null, 'Shares bought'), el('span', null, 'Price per share'), el('span'));
+    w.append(h);
+    const field = (b, key, label) => {
+      const i = el('input'); i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; i.value = b[key];
+      i.setAttribute('aria-label', label);
+      i.addEventListener('input', () => { b[key] = i.value; update(); });
+      return i;
+    };
+    S.buys.forEach((b, n) => {
+      const r = el('div', 'buy'), rm = el('button', 'rm', '×');
+      rm.type = 'button'; rm.setAttribute('aria-label', `Remove buy ${n + 1}`); rm.disabled = S.buys.length === 1;
+      rm.addEventListener('click', () => { S.buys.splice(n, 1); renderBody(); });
+      r.append(field(b, 's', `Shares in buy ${n + 1}`), field(b, 'p', `Price in buy ${n + 1}`), rm);
+      w.append(r);
+    });
+    const add = el('button', 'add', '+ Add another buy'); add.type = 'button';
+    add.addEventListener('click', () => { S.buys.push({ s: '', p: '' }); renderBody(); const all = body.querySelectorAll('.buy input'); all[all.length - 2].focus(); });
+    w.append(add);
+    return w;
+  }
+
+  /* ---------- Tabs ---------- */
+  function renderBody() {
+    const t = cur();
+    if (t.id === 'basic') { OUT = null; body.replaceChildren(keysEl()); basicRender(); return; }
+    OUT = el('div');
+    body.replaceChildren(OUT, t.id === 'avg' ? buysEl() : fieldsEl(t.modes[S.mode]));
+    update();
+  }
+  function renderModes() {
+    const ms = cur().modes || [];
+    modesEl.hidden = ms.length < 2;
+    modesEl.replaceChildren(...(ms.length > 1 ? ms.map((m, i) => {
+      const b = el('button', 'chip' + (i === S.mode ? ' on' : ''), m.name); b.type = 'button'; b.setAttribute('aria-pressed', i === S.mode);
+      b.addEventListener('click', () => { S.mode = i; renderModes(); renderBody(); });
+      return b;
+    }) : []));
+  }
+  function select(id) {
+    S.tab = id; S.mode = 0;
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    [...tabsEl.children].forEach((b) => {
+      const on = b.id === 'tab-' + id;
+      b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; b.classList.toggle('on', on);
+      if (on) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    });
+    renderModes(); renderBody();
+  }
+  T.forEach((t) => {
+    const b = el('button', 'tab', t.label); b.type = 'button'; b.id = 'tab-' + t.id; b.setAttribute('role', 'tab');
+    b.addEventListener('click', () => select(t.id));
+    tabsEl.append(b);
+  });
+  tabsEl.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    const j = (T.findIndex((t) => t.id === S.tab) + (e.key === 'ArrowRight' ? 1 : -1) + T.length) % T.length;
+    select(T[j].id); tabsEl.children[j].focus();
+  });
+  window.addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  select('basic');
+})();
+</script>
+</body>
+</html>
